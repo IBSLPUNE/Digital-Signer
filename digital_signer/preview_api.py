@@ -7,7 +7,7 @@ from pyhanko.sign.signers import PdfSigner, PdfSignatureMetadata
 from pyhanko.sign.fields import SigFieldSpec, append_signature_field
 from pyhanko.pdf_utils.incremental_writer import IncrementalPdfFileWriter
 from pyhanko.stamp import QRStampStyle
-from PyPDF2 import PdfReader
+from pypdf import PdfReader
 from frappe import ValidationError
 @frappe.whitelist()
 def sign_sales_invoice_pdfs(doctype,sales_invoice_name, print_format_name=None, entered_password=None, x=0, y=0, page_range=None):
@@ -155,7 +155,8 @@ def sign_sales_invoice_pdf(doctype,sales_invoice_name, print_format_name=None, e
             try:
                 signer = signers.SimpleSigner.load_pkcs12(
                     pfx_file_path,
-                    passphrase=actual_password.encode()
+                    passphrase=actual_password.encode(),
+                    prefer_pss=False
                 )
             except Exception as e:
                 frappe.throw("Incorrect password for the DSC file.")
