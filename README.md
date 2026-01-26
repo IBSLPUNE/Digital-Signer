@@ -19,6 +19,7 @@ This app allows you to **digitally sign Sales Order, Sales Invoices, Purchase Or
 | --------------- | -------------- | ------------------ |
 | v14.x           | v14.x          | ✅ Fully Compatible |
 | v15.x           | v15.x          | ✅ Fully Compatible |
+| v16.x           | v16.x          | ✅ Fully Compatible |
 
 ---
 
