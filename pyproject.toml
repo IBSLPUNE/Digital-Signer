@@ -3,7 +3,7 @@ name = "digital_signer"
 authors = [
     { name = "IBSL", email = "luckytamrakar.01@gmail.com"}
 ]
-description = "Version 14 Digital sign"
+description = "Version 16 Digital sign"
 requires-python = ">=3.10"
 readme = "README.md"
 dynamic = ["version"]
