@@ -1,7 +1,7 @@
 [project]
 name = "digital_signer"
 authors = [
-    { name = "Lucky Tamrakar", email = "luckytamrakar.01@gmail.com"}
+    { name = "IBSL", email = "luckytamrakar.01@gmail.com"}
 ]
 description = "Version 14 Digital sign"
 requires-python = ">=3.10"
