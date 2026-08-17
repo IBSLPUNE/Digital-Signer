@@ -5,6 +5,7 @@ authors = [
 ]
 description = "Version 14 Digital sign"
 requires-python = ">=3.10"
+
 readme = "README.md"
 dynamic = ["version"]
 dependencies = [
