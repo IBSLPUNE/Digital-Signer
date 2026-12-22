@@ -147,80 +147,91 @@ frappe.ui.form.on("Sales Invoice", {
                             });
 
                             // Preview button click: open PDF pages with canvas and allow multiple signature clicks
-                            dialog.fields_dict.preview_btn.df.click = function() {
-                                const print_format = dialog.get_value('print_format');
-                                if (!print_format) {
-                                    frappe.msgprint("Please select a print format.");
-                                    return;
-                                }
+                            dialog.fields_dict.preview_btn.df.click = function () {
 
-                                const pdf_url = `/api/method/frappe.utils.print_format.download_pdf?doctype=Sales Invoice&name=${frm.doc.name}&format=${print_format}&no_letterhead=0`;
-                                const previewWindow = window.open("", "_blank");
+                const print_format = dialog.get_value("print_format");
+                if (!print_format) {
+                    frappe.msgprint("Please select Print Format first.");
+                    return;
+                }
 
-                                previewWindow.document.write(`
-                                    <html>
-                                    <head>
-                                        <title>Select Signature Locations</title>
-                                        <style>
-                                            body { font-family: Arial; margin: 0; padding: 10px; }
-                                            canvas { display: block; margin-bottom: 20px; border: 1px solid #ccc; cursor: crosshair; }
-                                            h3 { margin-bottom: 10px; }
-                                        </style>
-                                    </head>
-                                    <body>
-                                        <h3>Click on the location where you want the signature (multiple locations allowed)</h3>
-                                        <div id="pdf-container"></div>
+                const pdf_url =
+                    `/api/method/frappe.utils.print_format.download_pdf` +
+                    `?doctype=Sales Invoice&name=${frm.doc.name}` +
+                    `&format=${print_format}&no_letterhead=0`;
 
-                                        <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.13.216/pdf.min.js"></script>
-                                        <script>
-                                            const url = "${pdf_url}";
-                                            const container = document.getElementById("pdf-container");
-                                            const scale = 1.5;
+                const previewWindow = window.open("", "_blank");
 
-                                            pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.13.216/pdf.worker.min.js";
+                previewWindow.document.write(`
+                <html>
+                <head>
+                    <title>Select Signature Location</title>
+                    <style>
+                        body { font-family: Arial; padding: 10px; }
+                        canvas { border: 1px solid #ccc; margin-bottom: 20px; cursor: crosshair; }
+                    </style>
+                </head>
+                <body>
+                    <h3>Click to place signature (multiple allowed)</h3>
+                    <div id="pdf-container"></div>
 
-                                            pdfjsLib.getDocument(url).promise.then(pdf => {
-                                                for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-                                                    pdf.getPage(pageNum).then(page => {
-                                                        const viewport = page.getViewport({ scale: scale });
-                                                        const canvas = document.createElement("canvas");
-                                                        canvas.width = viewport.width;
-                                                        canvas.height = viewport.height;
-                                                        canvas.dataset.page = pageNum;
-                                                        const context = canvas.getContext("2d");
+                    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.13.216/pdf.min.js"></script>
+                    <script>
+                        const url = "${pdf_url}";
+                        const scale = 1.5;
+                        const container = document.getElementById("pdf-container");
 
-                                                        page.render({ canvasContext: context, viewport: viewport });
+                        pdfjsLib.GlobalWorkerOptions.workerSrc =
+                            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.13.216/pdf.worker.min.js";
 
-                                                        canvas.addEventListener("click", function(event) {
-                                                            const rect = canvas.getBoundingClientRect();
+                        pdfjsLib.getDocument(url).promise.then(pdf => {
+                            for (let p = 1; p <= pdf.numPages; p++) {
+                                pdf.getPage(p).then(page => {
 
-                                                            const clickX = event.clientX - rect.left;
-                                                            const clickY = event.clientY - rect.top;
+                                    const viewport = page.getViewport({ scale });
+                                    const canvas = document.createElement("canvas");
+                                    const ctx = canvas.getContext("2d");
 
-                                                            // convert to PDF coordinates (scale and flip Y)
-                                                            const pdfX = clickX / scale;
-                                                            const pdfY = (rect.height - clickY) / scale;
+                                    canvas.width = viewport.width;
+                                    canvas.height = viewport.height;
+                                    canvas.dataset.page = p;
 
-                                                            window.opener.postMessage({
-                                                                type: "signature_location",
-                                                                x: Math.round(pdfX),
-                                                                y: Math.round(pdfY),
-                                                                page: parseInt(canvas.dataset.page)
-                                                            }, "*");
+                                    page.render({ canvasContext: ctx, viewport });
 
-                                                            alert("Signature location captured at X: " + Math.round(pdfX) + ", Y: " + Math.round(pdfY) + ". You can select more or close this window.");
-                                                        });
+                                    canvas.addEventListener("click", e => {
+                                        const rect = canvas.getBoundingClientRect();
+                                        const x = Math.round((e.clientX - rect.left) / scale);
+                                        const y = Math.round((rect.height - (e.clientY - rect.top)) / scale);
 
-                                                        container.appendChild(canvas);
-                                                    });
-                                                }
-                                            });
-                                        </script>
-                                    </body>
-                                    </html>
-                                `);
-                                previewWindow.document.close();
-                            };
+                                        // Draw visual preview
+                                        ctx.strokeStyle = "red";
+                                        ctx.lineWidth = 2;
+                                        ctx.strokeRect(
+                                            e.clientX - rect.left,
+                                            e.clientY - rect.top - 40,
+                                            200 * scale,
+                                            50 * scale
+                                        );
+
+                                        window.opener.postMessage({
+                                            type: "signature_location",
+                                            x,
+                                            y,
+                                            page: parseInt(canvas.dataset.page)
+                                        }, "*");
+                                    });
+
+                                    container.appendChild(canvas);
+                                });
+                            }
+                        });
+                    </script>
+                </body>
+                </html>
+                `);
+
+                previewWindow.document.close();
+            };
 
                             // Listen for messages from popup window with clicked signature locations
                             window.addEventListener("message", function(event) {
